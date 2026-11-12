@@ -1,14 +1,18 @@
 #include "rangingrob_hardware/gazebo_rangingrob_hardware_interface.hpp"
+#include "rangingrob_hardware/rep117.hpp"
 
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <limits>
 
 #include "pluginlib/class_list_macros.hpp"
 #include "rclcpp/rclcpp.hpp"
 
 namespace rangingrob_hardware
 {
+
+static constexpr float NEAR_MARGIN_M = 0.03f;
 
 static const rclcpp::Logger LOGGER = rclcpp::get_logger("GazeboSharpHardwareInterface");
 
@@ -43,11 +47,18 @@ hardware_interface::CallbackReturn GazeboSharpHardwareInterface::on_activate(
         return;
       }
       const float r = msg->ranges[0];
-      // REP 117 : -inf = trop pres, +inf = rien detecte, NaN = mesure invalide.
       if (std::isnan(r)) {
         return;
       }
-      range_value_ = static_cast<double>(std::clamp(r, msg->range_min, msg->range_max));
+      // gpu_lidar renvoie +inf aussi bien sans obstacle que sous range_min. Un obstacle vu a moins
+      // de 5 cm ne pouvant pas disparaitre en un cycle, +inf signifie alors "trop pres" (-inf).
+      if (std::isinf(r)) {
+        range_value_ = (r < 0.0f || last_finite_ < msg->range_min + NEAR_MARGIN_M) ?
+          -std::numeric_limits<double>::infinity() : std::numeric_limits<double>::infinity();
+        return;
+      }
+      last_finite_ = r;
+      range_value_ = to_rep117(r, msg->range_min, msg->range_max);
     }
   );
 

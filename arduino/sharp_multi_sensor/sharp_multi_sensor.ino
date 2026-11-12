@@ -8,8 +8,9 @@
 // avec un condensateur d'au moins 10 uF entre Vcc et GND pres de chaque capteur.
 // Sortie Sharp -> GPIO directement : verifier au multimetre qu'elle reste sous 3.3 V.
 //
-// Protocole serie : "0.080,0.105,0.062\n"  (CSV, metres, 3 decimales, 50 Hz, 115200 bauds)
+// Protocole serie : "0.080,inf,0.062\n"  (CSV, metres, 3 decimales, 50 Hz, 115200 bauds)
 // Format attendu par SharpMultiHardwareInterface : N valeurs separees par virgules.
+// Convention REP 117 : "inf" = rien dans la portee (au-dela de 15 cm), "nan" = pas de signal.
 //
 // Bibliotheque requise : TFT_eSPI (Bodmer)
 
@@ -37,7 +38,7 @@ static const int LABEL_W    = 16;   // largeur reservee au label (1 char taille 
 TFT_eSPI tft = TFT_eSPI();
 
 unsigned long last_send_ms        = 0;
-float distances_m[N_SENSORS]      = {0.15f, 0.15f, 0.15f};
+float distances_m[N_SENSORS]      = {NAN, NAN, NAN};
 float last_distances_m[N_SENSORS] = {-1.0f, -1.0f, -1.0f};  // force premier affichage
 
 // ---------------------------------------------------------------------------
@@ -73,7 +74,7 @@ void loop()
     distances_m[i] = mv_to_meters(analogReadMilliVolts(SENSOR_PINS[i]));
   }
 
-  // Trame CSV : "0.080,0.105,0.062\n"
+  // Trame CSV : "0.080,inf,0.062\n"
   for (int i = 0; i < N_SENSORS; i++) {
     if (i > 0) Serial.print(',');
     Serial.print(distances_m[i], 3);
@@ -82,7 +83,7 @@ void loop()
 
   // Rafraichir uniquement les lignes qui changent (evite le scintillement)
   for (int i = 0; i < N_SENSORS; i++) {
-    if (fabsf(distances_m[i] - last_distances_m[i]) > 0.004f) {
+    if (display_changed(distances_m[i], last_distances_m[i])) {
       draw_sensor_row(i, distances_m[i]);
       last_distances_m[i] = distances_m[i];
     }
@@ -96,15 +97,24 @@ void loop()
 float mv_to_meters(int millivolts)
 {
   if (millivolts <= 10) {
-    return 0.15f;  // pas de signal exploitable : hors plage
+    return NAN;  // pas de signal : capteur debranche ou non alimente
   }
 
   float d_cm = CAL_K / powf(millivolts / 1000.0f, CAL_P);
 
+  if (d_cm > 15.0f) return INFINITY;  // rien dans la portee
+  // Sous 2 cm, la tension redescend : le capteur ne sait pas detecter "trop pres"
   if (d_cm < 2.0f)  d_cm = 2.0f;
-  if (d_cm > 15.0f) d_cm = 15.0f;
 
   return d_cm / 100.0f;
+}
+
+// Faut-il redessiner la ligne ? inf et nan ne se comparent pas avec une soustraction.
+bool display_changed(float d, float last)
+{
+  if (isfinite(d) && isfinite(last)) return fabsf(d - last) > 0.004f;
+  if (isnan(d) || isnan(last)) return isnan(d) != isnan(last);
+  return d != last;
 }
 
 // Affiche une ligne capteur : label, valeur cm, barre de progression.
@@ -124,16 +134,21 @@ void draw_sensor_row(int idx, float dist_m)
   tft.setCursor(MARGIN, y + 2);
   tft.print(SENSOR_LABELS[idx]);
 
-  // Valeur numerique en cm
-  uint16_t col = (d_cm < 5.0f) ? TFT_RED :
+  // Valeur numerique en cm, "libre" au-dela de la portee, "----" sans signal
+  uint16_t col = isnan(d_cm) ? TFT_DARKGREY :
+                 (d_cm < 5.0f) ? TFT_RED :
                  (d_cm < 10.0f) ? TFT_YELLOW : TFT_GREEN;
   tft.setTextColor(col, TFT_BLACK);
   tft.setCursor(MARGIN + LABEL_W + 4, y + 2);
-  tft.printf("%5.1f cm", d_cm);
+  if (isnan(d_cm))      tft.print(" ----");
+  else if (isinf(d_cm)) tft.print("libre");
+  else                  tft.printf("%5.1f cm", d_cm);
 
-  // Barre proportionnelle a la plage 2-15 cm
+  // Barre proportionnelle a la plage 2-15 cm, pleine si rien n'est vu
   int x_bar  = MARGIN + LABEL_W + 4 + 70;
-  int filled = (int)((d_cm - 2.0f) / 13.0f * bar_w);
+  int filled = 0;
+  if (isinf(d_cm))       filled = bar_w;
+  else if (!isnan(d_cm)) filled = (int)((d_cm - 2.0f) / 13.0f * bar_w);
   if (filled < 0)      filled = 0;
   if (filled > bar_w)  filled = bar_w;
 

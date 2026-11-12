@@ -1,5 +1,6 @@
 #pragma once
 
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -39,7 +40,8 @@ public:
 
 private:
   std::string lidar_topic_;
-  double range_value_{0.15};  // max_range au demarrage : pas de detection
+  double range_value_{std::numeric_limits<double>::quiet_NaN()};  // pas encore de mesure
+  double last_finite_{std::numeric_limits<double>::infinity()};  // derniere mesure dans la portee
 
   rclcpp::Node::SharedPtr node_;
   rclcpp::executors::SingleThreadedExecutor executor_;

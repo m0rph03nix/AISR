@@ -11,7 +11,7 @@ Plugins ros2_control pour les capteurs Sharp GP2Y0A51SK0F.
 
 ## `rangingrob_hardware/SharpMultiHardwareInterface`
 
-Lit N capteurs sur un seul port serie. Protocole : `0.080,0.105,0.062\n` (metres, 50 Hz).
+Lit N capteurs sur un seul port serie. Protocole : `0.080,inf,0.062\n` (metres, 50 Hz).
 L'ordre des valeurs doit correspondre a l'ordre des `<sensor>` dans l'URDF.
 
 | Parametre URDF | Defaut | Description |
@@ -35,6 +35,20 @@ Lit un `sensor_msgs/LaserScan` a un rayon publie par `ros_gz_bridge` depuis un `
 | `lidar_topic` | Topic LaserScan source |
 
 `gpu_lidar` renvoie `+inf` aussi bien sans obstacle que sous `range_min`. Le plugin considere
-donc qu'un obstacle vu a moins de 5 cm reste "trop pres" tant qu'aucune mesure ne le contredit.
+donc qu'un obstacle vu a moins de 5 cm reste "trop pres" (`-inf`) tant qu'aucune mesure ne le
+contredit.
 
-Tous ces plugins exportent la meme interface d'etat `<sensor>/range`, en metres.
+## Convention des mesures
+
+Tous ces plugins exportent la meme interface d'etat `<sensor>/range`, en metres, avec la
+convention de `sensor_msgs/Range` (REP 117) :
+
+| Valeur | Sens |
+|---|---|
+| entre 0.02 et 0.15 | Distance mesuree |
+| `+inf` | Rien dans la portee |
+| `-inf` | Obstacle plus pres que la portee minimale (simulation seulement) |
+| `NaN` | Mesure invalide, ou pas encore de mesure |
+
+Une valeur hors plage est toujours convertie, jamais ignoree : garder la derniere valeur
+donnerait une mesure figee qui semblerait valide.

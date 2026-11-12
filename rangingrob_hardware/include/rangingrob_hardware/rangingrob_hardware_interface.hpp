@@ -1,5 +1,6 @@
 #pragma once
 
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -38,7 +39,7 @@ private:
   int baud_rate_{115200};
   int serial_fd_{-1};
 
-  double range_value_{0.0};
+  double range_value_{std::numeric_limits<double>::quiet_NaN()};  // pas encore de mesure
   std::string read_buffer_;
 
   bool open_serial();

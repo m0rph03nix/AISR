@@ -1,5 +1,6 @@
 #pragma once
 
+#include <limits>
 #include <map>
 #include <string>
 #include <vector>
@@ -37,7 +38,8 @@ public:
 
 private:
   rclcpp::Subscription<sensor_msgs::msg::LaserScan>::SharedPtr scan_sub_;
-  double range_value_{0.15};  // max_range au demarrage : pas de detection
+  double range_value_{std::numeric_limits<double>::quiet_NaN()};  // pas encore de mesure
+  double last_finite_{std::numeric_limits<double>::infinity()};  // derniere mesure dans la portee
 };
 
 }  // namespace rangingrob_hardware

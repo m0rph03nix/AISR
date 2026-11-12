@@ -19,6 +19,7 @@ class RangeToLaserScan(Node):
     def __init__(self):
         super().__init__('range_to_laserscan')
         self.distances = {}
+        self.min_range = 0.02
         self.stamp = None
         for name in SENSORS:
             self.create_subscription(
@@ -29,6 +30,7 @@ class RangeToLaserScan(Node):
 
     def range_callback(self, msg, name):
         self.distances[name] = msg.range
+        self.min_range = msg.min_range
         self.stamp = msg.header.stamp
 
     def publish_scan(self):
@@ -46,7 +48,10 @@ class RangeToLaserScan(Node):
         scan.ranges = [float('inf')] * NB_RAYS
 
         for name, distance in self.distances.items():
-            if distance > 0.145:  # rien devant ce capteur
+            # Convention de sensor_msgs/Range : +inf = rien devant, -inf = trop près, nan = invalide
+            if distance == -math.inf:
+                distance = self.min_range  # obstacle collé au capteur
+            if not math.isfinite(distance):
                 continue
             x, y, angle = SENSORS[name]
             hit_x = x + distance * math.cos(angle)

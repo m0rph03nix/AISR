@@ -1,10 +1,12 @@
 #include "rangingrob_hardware/sharp_multi_hardware_interface.hpp"
+#include "rangingrob_hardware/rep117.hpp"
 
 #include <fcntl.h>
 #include <termios.h>
 #include <unistd.h>
 
 #include <cstdlib>
+#include <limits>
 #include <string>
 
 #include "pluginlib/class_list_macros.hpp"
@@ -28,8 +30,8 @@ hardware_interface::CallbackReturn SharpMultiHardwareInterface::on_init(
   serial_port_ = info_.hardware_parameters.at("serial_port");
   baud_rate_   = std::stoi(info_.hardware_parameters.at("baud_rate"));
 
-  // Allouer un slot par capteur declare dans l'URDF, initialise a max_range (pas de detection)
-  range_values_.assign(info_.sensors.size(), 0.15);
+  // Un slot par capteur declare dans l'URDF, NaN tant qu'aucune trame n'est arrivee
+  range_values_.assign(info_.sensors.size(), std::numeric_limits<double>::quiet_NaN());
   frame_values_.assign(info_.sensors.size(), 0.0);
 
   const auto timeout = info_.hardware_parameters.find("timeout_ms");
@@ -140,11 +142,10 @@ bool SharpMultiHardwareInterface::parse_frame(char * line)
     cursor = end + 1;
   }
 
+  // Le firmware envoie inf sans obstacle dans la portee, nan sans signal (REP 117).
+  // Une valeur hors plage est convertie, jamais ignoree : une mesure figee semblerait valide.
   for (size_t i = 0; i < frame_values_.size(); ++i) {
-    // Filtre de plausibilite : le GP2Y0A51SK0F couvre 0.02 a 0.15 m
-    if (frame_values_[i] >= 0.01 && frame_values_[i] <= 0.20) {
-      range_values_[i] = frame_values_[i];
-    }
+    range_values_[i] = to_rep117(frame_values_[i], SHARP_MIN_RANGE_M, SHARP_MAX_RANGE_M);
   }
   return true;
 }

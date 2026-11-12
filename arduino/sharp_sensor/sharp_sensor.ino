@@ -60,7 +60,10 @@ void loop()
   Serial.println(distance_m, 3);
 
   // Mise a jour de l'affichage uniquement si la valeur change significativement
-  if (fabsf(distance_m - last_distance_m) > 0.005f) {
+  bool changed = (isfinite(distance_m) && isfinite(last_distance_m)) ?
+    fabsf(distance_m - last_distance_m) > 0.005f :
+    (isnan(distance_m) != isnan(last_distance_m)) || (!isnan(distance_m) && distance_m != last_distance_m);
+  if (changed) {
     update_display(distance_m);
     last_distance_m = distance_m;
   }
@@ -71,13 +74,14 @@ void loop()
 float mv_to_meters(int millivolts)
 {
   if (millivolts <= 10) {
-    return 0.15f;  // pas de signal exploitable : hors plage
+    return NAN;  // pas de signal : capteur debranche ou non alimente
   }
 
   float distance_cm = CAL_K / powf(millivolts / 1000.0f, CAL_P);
 
+  if (distance_cm > 15.0f) return INFINITY;  // rien dans la portee (REP 117)
+  // Sous 2 cm, la tension redescend : le capteur ne sait pas detecter "trop pres"
   if (distance_cm < 2.0f)  distance_cm = 2.0f;
-  if (distance_cm > 15.0f) distance_cm = 15.0f;
 
   return distance_cm / 100.0f;
 }
@@ -94,10 +98,14 @@ void update_display(float distance_m)
   tft.setTextColor(TFT_GREEN, TFT_BLACK);
   tft.setTextSize(4);
   tft.setCursor(margin, 60);
-  tft.printf("%.1f cm", distance_cm);
+  if (isnan(distance_cm))      tft.print("----");
+  else if (isinf(distance_cm)) tft.print("libre");
+  else                         tft.printf("%.1f cm", distance_cm);
 
-  // Barre de progression proportionnelle a la plage 2-15 cm
-  int bar_fill = (int)((distance_cm - 2.0f) / 13.0f * bar_max);
+  // Barre de progression proportionnelle a la plage 2-15 cm, pleine si rien n'est vu
+  int bar_fill = 0;
+  if (isinf(distance_cm))       bar_fill = bar_max;
+  else if (!isnan(distance_cm)) bar_fill = (int)((distance_cm - 2.0f) / 13.0f * bar_max);
   if (bar_fill < 0)        bar_fill = 0;
   if (bar_fill > bar_max)  bar_fill = bar_max;
 

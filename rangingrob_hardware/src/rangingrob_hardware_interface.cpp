@@ -1,9 +1,11 @@
 #include "rangingrob_hardware/rangingrob_hardware_interface.hpp"
+#include "rangingrob_hardware/rep117.hpp"
 
 #include <fcntl.h>
 #include <termios.h>
 #include <unistd.h>
 
+#include <limits>
 #include <stdexcept>
 
 #include "pluginlib/class_list_macros.hpp"
@@ -80,11 +82,8 @@ hardware_interface::return_type SharpHardwareInterface::read(
     }
 
     try {
-      double value = std::stod(line);
-      // Filtre de plausibilite : Sharp GP2Y0A51SK0F couvre 0.02 a 0.15 m
-      if (value >= 0.01 && value <= 0.20) {
-        range_value_ = value;
-      }
+      // Le firmware envoie inf sans obstacle dans la portee, nan sans signal (REP 117)
+      range_value_ = to_rep117(std::stod(line), SHARP_MIN_RANGE_M, SHARP_MAX_RANGE_M);
     } catch (const std::exception &) {
       RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 1000,
         "Trame serie illisible : '%s'", line.c_str());

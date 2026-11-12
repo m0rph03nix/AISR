@@ -7,7 +7,7 @@ Code embarque pour l'ESP32 TTGO T-Display V1.1.
 | Dossier | Capteurs | Protocole | Hardware interface ROS |
 |---|---|---|---|
 | `sharp_sensor/` | 1 Sharp (GPIO 36) | `"0.080\n"` | `SharpHardwareInterface` |
-| `sharp_multi_sensor/` | 3 Sharp (GPIO 36/39/34) | `"0.080,0.105,0.062\n"` | `SharpMultiHardwareInterface` |
+| `sharp_multi_sensor/` | 3 Sharp (GPIO 36/39/34) | `"0.080,inf,0.062\n"` | `SharpMultiHardwareInterface` |
 
 ## Materiel
 
@@ -66,7 +66,7 @@ Une valeur par ligne, 50 Hz, 115200 bauds :
 ```
 0.080
 0.082
-0.079
+inf
 ```
 
 ### 3 capteurs — `sharp_multi_sensor`
@@ -75,7 +75,17 @@ Trois valeurs separees par virgules (CSV), meme cadence :
 
 ```
 0.080,0.105,0.062
-0.081,0.104,0.063
+0.081,inf,0.063
 ```
 
 Ordre : gauche, droit, centre. Unite : metres (float ASCII, 3 decimales).
+
+Valeurs speciales, selon la convention de `sensor_msgs/Range` (REP 117) :
+
+| Valeur | Sens |
+|---|---|
+| `inf` | Rien dans la portee (au-dela de 15 cm) |
+| `nan` | Pas de signal : capteur debranche ou non alimente |
+
+Sous 2 cm, la tension du Sharp redescend : le capteur ne peut pas signaler "trop pres", et la
+valeur envoyee est fausse.

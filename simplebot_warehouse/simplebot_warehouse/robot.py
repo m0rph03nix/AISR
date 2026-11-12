@@ -33,7 +33,8 @@ class Robot(BasicNavigator):
         self.station.wait_for_service()
 
     def range_callback(self, msg):
-        self.front_distance = msg.range
+        if not math.isnan(msg.range):  # nan : mesure invalide, on garde la précédente
+            self.front_distance = msg.range
 
     def go_to(self, name):
         """Va à une station. Renvoie True si le robot est arrivé."""
