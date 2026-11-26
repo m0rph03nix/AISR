@@ -1,8 +1,10 @@
 // Cible : TTGO T-Display V1.1 (ESP32)
 // Capteurs : 3x Sharp GP2Y0A51SK0F
 //   GPIO 36 (SVP / ADC1_CH0) -> capteur gauche
-//   GPIO 39 (VN  / ADC1_CH3) -> capteur droit
-//   GPIO 34       (ADC1_CH6) -> capteur centre
+//   GPIO 33       (ADC1_CH5) -> capteur droit
+//   GPIO 32       (ADC1_CH4) -> capteur centre
+// GPIO 34 n'est pas accessible sur la T-Display (mesure de la batterie). GPIO 39 n'est pas utilise :
+// il forme une paire avec GPIO 36 (SENSOR_VP / SENSOR_VN), et une mesure se retrouvait sur les deux.
 //
 // Alimentation : 5V de la TTGO -> Vcc de chaque capteur (plage Sharp : 4.5 a 5.5 V),
 // avec un condensateur d'au moins 10 uF entre Vcc et GND pres de chaque capteur.
@@ -18,7 +20,7 @@
 #include <SPI.h>
 
 static const int   N_SENSORS     = 3;
-static const int   SENSOR_PINS[N_SENSORS]  = {36, 39, 34};
+static const int   SENSOR_PINS[N_SENSORS]  = {36, 33, 32};
 static const char* SENSOR_LABELS[N_SENSORS] = {"G", "D", "C"};  // gauche, droit, centre
 
 // Valeurs de depart a remplacer par votre calibration (TP4)

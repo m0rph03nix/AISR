@@ -7,7 +7,7 @@ Code embarque pour l'ESP32 TTGO T-Display V1.1.
 | Dossier | Capteurs | Protocole | Hardware interface ROS |
 |---|---|---|---|
 | `sharp_sensor/` | 1 Sharp (GPIO 36) | `"0.080\n"` | `SharpHardwareInterface` |
-| `sharp_multi_sensor/` | 3 Sharp (GPIO 36/39/34) | `"0.080,inf,0.062\n"` | `SharpMultiHardwareInterface` |
+| `sharp_multi_sensor/` | 3 Sharp (GPIO 36/33/32) | `"0.080,inf,0.062\n"` | `SharpMultiHardwareInterface` |
 
 ## Materiel
 
@@ -32,8 +32,8 @@ Vout (pin 3)        --> GPIO 36 (SVP / ADC1_CH0)
 Capteur   Vcc   GND   Vout -> GPIO    ADC
 --------  ----  ----  ---------------  ----------
 Gauche    5V    GND   GPIO 36 (SVP)    ADC1_CH0
-Droit     5V    GND   GPIO 39 (VN)     ADC1_CH3
-Centre    5V    GND   GPIO 34          ADC1_CH6
+Droit     5V    GND   GPIO 33          ADC1_CH5
+Centre    5V    GND   GPIO 32          ADC1_CH4
 ```
 
 Le GP2Y0A51SK0F s'alimente entre 4,5 et 5,5 V : ne pas l'alimenter en 3,3 V.
@@ -44,8 +44,10 @@ qu'elle reste sous 3,3 V avant de la relier a l'ESP32.
 La loi distance/tension des sketchs (`CAL_K`, `CAL_P`) est une valeur de depart :
 elle doit etre recalibree avec des mesures reelles en 5 V (voir le TP4).
 
-Les GPIO 36, 39 et 34 sont en entree uniquement (input-only) et appartiennent
-tous a ADC1 — pas de conflit avec le Wi-Fi.
+Les GPIO 36, 33 et 32 appartiennent tous a ADC1 : pas de conflit avec le Wi-Fi.
+Sur la T-Display, GPIO 34 n'est pas accessible : il mesure la tension de la batterie. GPIO 39 n'est
+pas utilise : il forme une paire avec GPIO 36 (SENSOR_VP / SENSOR_VN), et la mesure d'un capteur se
+retrouvait sur les deux.
 
 ## Compiler et flasher
 
