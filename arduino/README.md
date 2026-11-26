@@ -47,11 +47,25 @@ elle doit etre recalibree avec des mesures reelles en 5 V (voir le TP4).
 Les GPIO 36, 39 et 34 sont en entree uniquement (input-only) et appartiennent
 tous a ADC1 — pas de conflit avec le Wi-Fi.
 
+## Compiler et flasher
+
+Methode recommandee : PlatformIO, avec le fichier `sharp_multi_sensor/platformio.ini`. La procedure
+complete, dans le conteneur des TP ou sur l'hote, est sur le wiki : page "Flasher l'ESP32".
+
+```bash
+cd sharp_multi_sensor
+pio run -t upload
+pio device monitor
+```
+
 ## Configuration Arduino IDE
+
+Avec l'IDE, installer la version 3.3.8 du support ESP32 : `TFT_eSPI` 2.5.43 ne compile pas avec les
+versions 4.x.
 
 1. Ajouter le support ESP32 dans les URLs de gestionnaire :
    `https://espressif.github.io/arduino-esp32/package_esp32_index.json`
-2. Installer la carte **"ESP32 Arduino > TTGO T1"**
+2. Installer la carte **"ESP32 Arduino > TTGO T1"** (support ESP32 en version 3.3.8)
 3. Installer la bibliotheque **TFT_eSPI** (Bodmer)
 4. Dans `Bibliotheques/TFT_eSPI/User_Setup_Select.h`, activer la ligne
    `#include <User_Setups/Setup25_TTGO_T_Display.h>`.
