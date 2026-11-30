@@ -7,10 +7,15 @@
 #   et AMCL decroche alors que l'odometrie est bonne.
 # - controller_server : RotationShimController aligne le robot avant de suivre le chemin,
 #   indispensable pour tourner dans des couloirs de 36 cm.
+# - costmaps : footprint rectangulaire du robot (chassis 20 cm, roues a +-9,5 cm). Un cercle de
+#   12 cm ne laisse que +-6 cm dans les couloirs : quelques cm d'erreur d'AMCL suffisent alors a
+#   placer le robot dans un mur de la costmap, et Nav2 ne trouve plus de chemin.
 # - inflation : cost_scaling_factor faible pour garder le chemin au centre des couloirs.
 # - planner_server : tolerance de 5 cm. Avec la valeur officielle de 0.5 m, un but inaccessible
 #   peut etre remplace par un point voisin.
 # - enable_stamped_cmd_vel : diff_drive_controller attend un TwistStamped.
+# - velocity_smoother : stamp_smoothed_velocity_with_smoothing_time a true, sinon il republie
+#   l'ancien horodatage pendant le freinage et diff_drive_controller rejette les commandes.
 # - collision_monitor : simple relais vers /diff_drive_controller/cmd_vel. La zone Stop est
 #   volontairement neutralisee : dans ces couloirs, les murs sont en permanence tout proches.
 amcl:
@@ -133,7 +138,7 @@ local_costmap:
       width: 1
       height: 1
       resolution: 0.01
-      robot_radius: 0.12
+      footprint: "[[0.10, 0.095], [0.10, -0.095], [-0.10, -0.095], [-0.10, 0.095]]"
       plugins:
       - static_layer
       - obstacle_layer
@@ -185,7 +190,7 @@ global_costmap:
       publish_frequency: 1.0
       global_frame: map
       robot_base_frame: base_footprint
-      robot_radius: 0.12
+      footprint: "[[0.10, 0.095], [0.10, -0.095], [-0.10, -0.095], [-0.10, 0.095]]"
       resolution: 0.01
       track_unknown_space: true
       plugins:
@@ -307,7 +312,7 @@ route_server:
 velocity_smoother:
   ros__parameters:
     smoothing_frequency: 20.0
-    stamp_smoothed_velocity_with_smoothing_time: false
+    stamp_smoothed_velocity_with_smoothing_time: true
     scale_velocities: false
     feedback: OPEN_LOOP
     max_velocity:
