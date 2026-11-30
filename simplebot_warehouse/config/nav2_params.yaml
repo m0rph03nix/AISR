@@ -10,6 +10,8 @@
 # - costmaps : footprint rectangulaire du robot (chassis 20 cm, roues a +-9,5 cm). Un cercle de
 #   12 cm ne laisse que +-6 cm dans les couloirs : quelques cm d'erreur d'AMCL suffisent alors a
 #   placer le robot dans un mur de la costmap, et Nav2 ne trouve plus de chemin.
+# - vitesse : 0.12 m/s. Les AX-12A plafonnent vers 59 tr/min, et en virage la roue exterieure
+#   tourne plus vite que le robot : au-dela, elle sature.
 # - inflation : cost_scaling_factor faible pour garder le chemin au centre des couloirs.
 # - planner_server : tolerance de 5 cm. Avec la valeur officielle de 0.5 m, un but inaccessible
 #   peut etre remplace par un point voisin.
@@ -115,7 +117,7 @@ controller_server:
       max_angular_accel: 1.0
       simulate_ahead_time: 0.5
       rotate_to_goal_heading: false
-      desired_linear_vel: 0.06
+      desired_linear_vel: 0.12
       lookahead_dist: 0.08
       min_lookahead_dist: 0.05
       max_lookahead_dist: 0.1
@@ -316,11 +318,11 @@ velocity_smoother:
     scale_velocities: false
     feedback: OPEN_LOOP
     max_velocity:
-    - 0.1
+    - 0.12
     - 0.0
     - 1.0
     min_velocity:
-    - -0.1
+    - -0.12
     - 0.0
     - -1.0
     max_accel:
